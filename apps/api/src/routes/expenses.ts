@@ -67,6 +67,59 @@ const ensureCategoryBelongsToUser = async (categoryId: string, userId: string) =
   }
 };
 
+const hasOwn = <T extends object, K extends PropertyKey>(
+  value: T,
+  key: K
+): value is T & Record<K, unknown> => Object.prototype.hasOwnProperty.call(value, key);
+
+const buildExpenseUpdateData = (
+  input: ReturnType<typeof UpdateExpenseRequestSchema.parse>
+): Prisma.ExpenseUpdateInput => {
+  const data: Prisma.ExpenseUpdateInput = {};
+
+  if (hasOwn(input, 'amount')) {
+    data.amount = input.amount;
+  }
+
+  if (hasOwn(input, 'currency')) {
+    data.currency = input.currency;
+  }
+
+  if (hasOwn(input, 'date')) {
+    data.date = input.date ? parseDate(input.date, 'date') : undefined;
+  }
+
+  if (hasOwn(input, 'merchant')) {
+    data.merchant = input.merchant;
+  }
+
+  if (hasOwn(input, 'description')) {
+    data.description = input.description;
+  }
+
+  if (hasOwn(input, 'categoryId')) {
+    data.category = input.categoryId
+      ? {
+          connect: {
+            id: input.categoryId
+          }
+        }
+      : {
+          disconnect: true
+        };
+  }
+
+  if (hasOwn(input, 'notes')) {
+    data.notes = input.notes;
+  }
+
+  if (hasOwn(input, 'paymentMethod')) {
+    data.paymentMethod = input.paymentMethod;
+  }
+
+  return data;
+};
+
 const buildExpenseWhere = (
   userId: string,
   filters: ReturnType<typeof ExpenseFilterQuerySchema.parse>
@@ -242,16 +295,7 @@ expensesRouter.patch('/:id', async (req, res, next) => {
       where: {
         id
       },
-      data: {
-        amount: input.amount,
-        currency: input.currency,
-        date: input.date ? parseDate(input.date, 'date') : undefined,
-        merchant: input.merchant,
-        description: input.description,
-        categoryId: input.categoryId,
-        notes: input.notes,
-        paymentMethod: input.paymentMethod
-      }
+      data: buildExpenseUpdateData(input)
     });
 
     res.json(toExpenseDto(expense));

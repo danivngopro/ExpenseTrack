@@ -22,9 +22,16 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   }
 
   if (err instanceof ZodError) {
+    const issueSummary = err.issues
+      .map((issue) => {
+        const path = issue.path.length > 0 ? issue.path.join('.') : 'body';
+        return `${path}: ${issue.message}`;
+      })
+      .join('; ');
+
     res.status(400).json({
       error: {
-        message: 'Validation failed',
+        message: issueSummary ? `Validation failed: ${issueSummary}` : 'Validation failed',
         issues: err.issues
       }
     });

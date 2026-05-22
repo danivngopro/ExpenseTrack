@@ -272,6 +272,97 @@ describe('expense and category routes', () => {
       .expect(404);
   });
 
+  it('updates an expense with all normal editable fields and an owned category', async () => {
+    const token = await registerUser('owner');
+    const originalCategory = await createCategory(token, 'Dining');
+    const nextCategory = await createCategory(token, 'Coffee');
+    const expense = await createExpense(token, {
+      amount: 42,
+      merchant: 'Old Merchant',
+      categoryId: originalCategory.id,
+      paymentMethod: 'Cash'
+    });
+
+    const response = await request(app)
+      .patch(`/api/expenses/${expense.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        amount: 111,
+        currency: 'ILS',
+        date: '2026-05-22',
+        merchant: 'cornor coffee',
+        description: 'lunch',
+        categoryId: nextCategory.id,
+        notes: 'counter service',
+        paymentMethod: 'credic card'
+      })
+      .expect(200);
+
+    const updatedExpense = ExpenseSchema.parse(response.body);
+    expect(updatedExpense.amount).toBe('111');
+    expect(updatedExpense.currency).toBe('ILS');
+    expect(updatedExpense.merchant).toBe('cornor coffee');
+    expect(updatedExpense.description).toBe('lunch');
+    expect(updatedExpense.categoryId).toBe(nextCategory.id);
+    expect(updatedExpense.notes).toBe('counter service');
+    expect(updatedExpense.paymentMethod).toBe('credic card');
+  });
+
+  it.each([
+    ['notes', { notes: null }, 'notes'],
+    ['payment method', { paymentMethod: null }, 'paymentMethod'],
+    ['description', { description: null }, 'description']
+  ] as const)('clears nullable expense field: %s', async (_label, patchBody, fieldName) => {
+    const token = await registerUser(`owner_${fieldName}`);
+    const expense = await createExpense(token, {
+      merchant: 'Corner Cafe',
+      description: 'Lunch',
+      paymentMethod: 'Credit card'
+    });
+
+    await prisma.expense.update({
+      where: {
+        id: expense.id
+      },
+      data: {
+        notes: 'receipt saved'
+      }
+    });
+
+    const response = await request(app)
+      .patch(`/api/expenses/${expense.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send(patchBody)
+      .expect(200);
+
+    expect(ExpenseSchema.parse(response.body)[fieldName]).toBeNull();
+  });
+
+  it('clears categoryId with null and rejects another user category', async () => {
+    const ownerToken = await registerUser('owner');
+    const otherToken = await registerUser('other');
+    const ownerCategory = await createCategory(ownerToken, 'Groceries');
+    const otherCategory = await createCategory(otherToken, 'Travel');
+    const expense = await createExpense(ownerToken, {
+      merchant: 'Local Market',
+      categoryId: ownerCategory.id
+    });
+
+    await request(app)
+      .patch(`/api/expenses/${expense.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ categoryId: otherCategory.id })
+      .expect(400);
+
+    const response = await request(app)
+      .patch(`/api/expenses/${expense.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ categoryId: null })
+      .expect(200);
+
+    expect(ExpenseSchema.parse(response.body).categoryId).toBeNull();
+  });
+
   it('filters and sorts expenses for the authenticated user', async () => {
     const token = await registerUser('owner');
     const otherToken = await registerUser('other');

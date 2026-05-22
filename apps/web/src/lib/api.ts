@@ -38,12 +38,28 @@ export const buildHealthUrl = (baseUrl: string) => buildApiUrl(baseUrl, '/health
 type ApiErrorBody = {
   error?: {
     message?: string;
+    issues?: Array<{
+      path?: Array<string | number>;
+      message?: string;
+    }>;
   };
 };
 
 const parseApiError = async (response: Response) => {
   try {
     const body = (await response.json()) as ApiErrorBody;
+    const issueSummary = body.error?.issues
+      ?.map((issue) => {
+        const path = issue.path && issue.path.length > 0 ? issue.path.join('.') : 'body';
+        return issue.message ? `${path}: ${issue.message}` : null;
+      })
+      .filter(Boolean)
+      .join('; ');
+
+    if (body.error?.message && issueSummary && !body.error.message.includes(issueSummary)) {
+      return `${body.error.message} (${issueSummary})`;
+    }
+
     return body.error?.message ?? `Request failed with status ${response.status}`;
   } catch {
     return `Request failed with status ${response.status}`;
