@@ -1,5 +1,5 @@
 {
-  "name": "@gymrpg/api",
+  "name": "@expensequest/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build --workspace @gymrpg/shared && prisma generate && prisma migrate deploy && vitest run",
+    "test": "npm run build --workspace @expensequest/shared && prisma generate && prisma migrate deploy && vitest run --fileParallelism=false",
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
     "prisma:generate": "prisma generate",
@@ -15,7 +15,7 @@
     "prisma:validate": "prisma validate"
   },
   "dependencies": {
-    "@gymrpg/shared": "file:../../packages/shared",
+    "@expensequest/shared": "file:../../packages/shared",
     "@prisma/client": "^6.8.2",
     "argon2": "^0.43.0",
     "cors": "^2.8.5",

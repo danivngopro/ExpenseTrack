@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { API_VERSION, APP_NAME, type HealthResponse } from '@gymrpg/shared';
+import { API_VERSION, APP_NAME, type HealthResponse } from '@expensequest/shared';
 import { env } from '../config/env.js';
 
 export const healthRouter = Router();

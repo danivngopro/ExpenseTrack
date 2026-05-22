@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { LoginRequest, RegisterRequest, SafeUser } from '@gymrpg/shared';
+import type { LoginRequest, RegisterRequest, SafeUser } from '@expensequest/shared';
 import { fetchCurrentUser, login, register } from '../lib/api';
 import { localStorageTokenStorage, type TokenStorage } from './token-storage';
 

@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { AuthResponseSchema, SafeUserSchema } from '@gymrpg/shared';
+import { AuthResponseSchema, SafeUserSchema } from '@expensequest/shared';
 import { createApp } from '../app.js';
 import { prisma } from '../db/prisma.js';
 

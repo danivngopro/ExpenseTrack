@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
-import { APP_NAME, type HealthResponse } from '@gymrpg/shared';
+import { APP_NAME, type HealthResponse } from '@expensequest/shared';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { apiBaseUrl, fetchHealth } from './lib/api';
 import { DashboardPage } from './pages/DashboardPage';
+import { CategoriesPage } from './pages/CategoriesPage';
+import { ExpensesPage } from './pages/ExpensesPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 
@@ -48,13 +50,13 @@ function HomePage() {
                 {APP_NAME}
               </h1>
               <p className="max-w-xl text-lg leading-8 text-slate-300">
-                RPG fitness app foundation with a React web client connected to a TypeScript Express API.
+                Personal finance analytics foundation with a React web client connected to a TypeScript Express API.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 text-sm text-slate-300">
               <span className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2">React + Vite</span>
               <span className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2">Express API</span>
-              <span className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2">Shared schemas</span>
+              <span className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2">Expense tracking</span>
             </div>
           </div>
 
@@ -62,7 +64,7 @@ function HomePage() {
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-xl font-semibold text-white">API status</h2>
-                <p className="mt-1 text-sm text-slate-400">Connectivity check for Phase 1.</p>
+                <p className="mt-1 text-sm text-slate-400">Connectivity check for the finance API.</p>
               </div>
               <span
                 className={`rounded-full px-3 py-1 text-sm font-medium ${
@@ -139,6 +141,8 @@ export function App() {
       <Route path="/register" element={<RegisterPage />} />
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/expenses" element={<ExpensesPage />} />
+        <Route path="/categories" element={<CategoriesPage />} />
       </Route>
       <Route
         path="*"

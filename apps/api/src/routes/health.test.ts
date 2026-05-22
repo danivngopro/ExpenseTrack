@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { HealthResponseSchema } from '@gymrpg/shared';
+import { HealthResponseSchema } from '@expensequest/shared';
 import { createApp } from '../app.js';
 
 describe('GET /api/health', () => {

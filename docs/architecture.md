@@ -2,7 +2,7 @@
 
 ## Current Shape
 
-GymRPG is planned as a modular monolith, not microservices.
+ExpenseQuest is a modular monolith for personal expense tracking. The product now focuses on manual expense entry, categories, and finance analytics foundations while preserving the existing auth, API, web, shared package, Prisma, and PostgreSQL setup.
 
 The backend starts as one API service in `apps/api`. Feature areas should be organized internally by module as the product grows, but they should still deploy as one service until there is a concrete operational reason to split them.
 
@@ -15,18 +15,38 @@ This keeps the current implementation simple:
 
 ## Why Not Microservices Yet
 
-The early product needs fast iteration and reliable local development more than service boundaries. Auth, workouts, progression, and friends can all live in one backend process with clear module boundaries. Splitting into microservices now would add deployment, networking, observability, and data-consistency work before the domain has proven where boundaries should exist.
+The early product needs fast iteration and reliable local development more than service boundaries. Auth, expenses, categories, summaries, imports, budgets, and categorization can all live in one backend process with clear module boundaries. Splitting into microservices now would add deployment, networking, observability, and data-consistency work before the domain has proven where boundaries should exist.
 
 ## Auth
 
-Authentication is part of the modular monolith API in `apps/api`. Phase 2 uses email/password registration and login only:
+Authentication is part of the modular monolith API in `apps/api`. The app uses email/password registration and login:
 
 - Argon2 stores password hashes.
 - JWTs authenticate API requests.
 - `GET /api/users/me` returns the current safe user DTO.
 - Password hashes are never returned from the API.
 
-Google OAuth is intentionally deferred until the email/password flow and API routing are stable.
+The existing routes remain:
+
+- `/login`
+- `/register`
+- `/dashboard`
+
+## Expense Domain
+
+The pivot adds two user-owned domain models:
+
+- `Category`: user-created spending labels with optional color and icon fields.
+- `Expense`: user-created transactions with amount, currency, date, merchant, optional description, optional category, notes, and payment method.
+
+Current protected API routes:
+
+- `GET /api/categories`
+- `POST /api/categories`
+- `GET /api/expenses`
+- `POST /api/expenses`
+
+Every query is scoped by the authenticated user id from the JWT. Category assignment on expense creation checks ownership before writing, so one user cannot attach another user's category or read another user's rows.
 
 ## Packages
 
@@ -39,7 +59,7 @@ Google OAuth is intentionally deferred until the email/password flow and API rou
 
 The frontend must not assume the Vite dev server is the API server. API calls use `VITE_API_URL`, which defaults to `http://localhost:4001/api`.
 
-The backend CORS origin defaults to `http://localhost:5173`. Later redirect-based flows should use `FRONTEND_URL`, but Phase 2 does not implement OAuth redirects.
+The backend CORS origin defaults to `http://localhost:5173`.
 
 ## Future Mobile Path
 
@@ -53,6 +73,19 @@ The expected stack is React Native with Expo. Mobile should use the same backend
 
 Token storage is abstracted in the web app. The current web implementation uses `localStorage`; a future `apps/mobile` client can swap that abstraction for Expo SecureStore or AsyncStorage without changing the API DTOs.
 
+## Deferred Product Areas
+
+These are intentionally out of scope for the pivot foundation:
+
+- Bank and credit-card CSV import
+- Budgets
+- Recurring expenses
+- AI-assisted categorization
+- Charts and advanced trend analytics
+- Production deployment
+
 ## UI Tooling
 
-The uipro-style `ui-ux-pro-max` Codex skill is available in this workspace and was used for Phase 2 auth layout guidance. The 21st.dev MCP server is present, but its inspiration calls returned malformed MCP results during Phase 2, so no 21st.dev snippets were integrated.
+The local `ui-ux-pro-max` guidance is the primary design reference for this pivot. It recommended a data-dense finance dashboard direction with blue data surfaces, amber highlights, high-contrast cards, compact tables, and clear hover/focus states.
+
+21st.dev is not required for this app and should not block implementation.

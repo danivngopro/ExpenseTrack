@@ -1,6 +1,6 @@
-# GymRPG
+# ExpenseQuest
 
-RPG-style fitness and gym tracker. Phase 2 contains the monorepo foundation plus email/password authentication.
+ExpenseQuest is a personal expense tracking app for viewing, categorizing, and understanding spending. This pivot keeps the existing monorepo, API, web app, auth, Prisma, and PostgreSQL foundation while changing the product domain from the previous concept to personal finance analytics.
 
 ## Stack
 
@@ -65,28 +65,28 @@ Start-Process http://localhost:4001/api/health
 Start-Process http://localhost:5173
 ```
 
-Register/login test flow:
+Manual test flow:
 
 1. Open `http://localhost:5173`.
-2. Click `Register`.
-3. Create a user with an email, username, optional display name, and password of at least 8 characters.
-4. Confirm the app redirects to `/dashboard`.
-5. Click `Logout`.
-6. Log back in at `/login` using either the email or username.
+2. Register a user with email, username, optional display name, and password of at least 8 characters.
+3. Confirm the app redirects to `/dashboard`.
+4. Open `/categories` and create a category such as `Groceries`.
+5. Open `/expenses` and create an expense assigned to that category.
+6. Return to `/dashboard` and confirm the finance-focused overview loads.
+7. Click `Logout`, then log back in at `/login` using either the email or username.
 
 ## Verification
 
 ```powershell
-npm install
-npm run docker:up
 npm run prisma:validate
 npm run prisma:migrate
 npm run build
 npm test
-npm run docker:config
+npm run typecheck
+npm run lint
 ```
 
-If you used the Phase 1 database volume before the database username changed, Postgres may still contain the old local role. For a throwaway local dev database, reset it with:
+If the local database volume was created before a database credential change, Postgres may still contain the old local role. For a throwaway local dev database, reset it with:
 
 ```powershell
 docker compose down -v
@@ -94,28 +94,31 @@ npm run docker:up
 npm run prisma:migrate
 ```
 
-## Phase Scope
+## Current Scope
 
-Implemented through Phase 2:
+Implemented in this pivot pass:
 
-- Monorepo foundation
-- Shared health and auth schemas
-- `GET /api/health`
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- protected `GET /api/users/me`
-- Argon2 password hashing
+- Existing email/password auth
 - JWT auth middleware
-- Prisma `User` model and initial migration
-- React status page, login page, register page, and protected dashboard
+- Protected `GET /api/users/me`
+- Prisma `User`, `Category`, and `Expense` models
+- Protected `GET /api/categories`
+- Protected `POST /api/categories`
+- Protected `GET /api/expenses`
+- Protected `POST /api/expenses`
+- Shared Zod schemas and DTO types for auth, health, categories, and expenses
+- React status page, login page, register page, protected dashboard, expenses page, and categories page
+- Finance-focused dashboard placeholder cards
 - PostgreSQL Compose service
-- Basic docs
+- Updated architecture documentation
 
 Not implemented yet:
 
-- Routines
-- Workouts
-- EXP progression logic beyond default user fields
-- Friends or leaderboard
-- Google OAuth
-- Production Docker
+- Bank or credit-card CSV import
+- Budgets
+- Recurring expenses
+- AI-assisted categorization
+- Charts and advanced trend analytics
+- Category edit/delete
+- Expense edit/delete
+- Production deployment

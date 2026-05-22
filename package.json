@@ -1,8 +1,8 @@
 {
-  "name": "gym-rpg-app",
+  "name": "expensequest-app",
   "version": "0.1.0",
   "private": true,
-  "description": "RPG-style fitness and gym tracker monorepo.",
+  "description": "Personal expense tracking monorepo.",
   "workspaces": [
     "packages/shared",
     "apps/api",
@@ -13,11 +13,11 @@
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
-    "dev:api": "npm run build --workspace @gymrpg/shared && npm run dev --workspace @gymrpg/api",
-    "dev:web": "npm run build --workspace @gymrpg/shared && npm run dev --workspace @gymrpg/web",
-    "prisma:generate": "npm run prisma:generate --workspace @gymrpg/api",
-    "prisma:migrate": "npm run prisma:migrate --workspace @gymrpg/api",
-    "prisma:validate": "npm run prisma:validate --workspace @gymrpg/api",
+    "dev:api": "npm run build --workspace @expensequest/shared && npm run dev --workspace @expensequest/api",
+    "dev:web": "npm run build --workspace @expensequest/shared && npm run dev --workspace @expensequest/web",
+    "prisma:generate": "npm run prisma:generate --workspace @expensequest/api",
+    "prisma:migrate": "npm run prisma:migrate --workspace @expensequest/api",
+    "prisma:validate": "npm run prisma:validate --workspace @expensequest/api",
     "docker:up": "docker compose up -d postgres",
     "docker:config": "docker compose config"
   },

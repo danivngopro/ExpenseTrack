@@ -3,12 +3,14 @@ import {
   APP_NAME,
   API_VERSION,
   AuthResponseSchema,
+  CreateCategoryRequestSchema,
+  CreateExpenseRequestSchema,
   HealthResponseSchema,
   RegisterRequestSchema
 } from './index.js';
 
 describe('HealthResponseSchema', () => {
-  it('accepts the Phase 1 API health response shape', () => {
+  it('accepts the API health response shape', () => {
     const response = HealthResponseSchema.parse({
       status: 'ok',
       appName: APP_NAME,
@@ -18,28 +20,28 @@ describe('HealthResponseSchema', () => {
     });
 
     expect(response.status).toBe('ok');
-    expect(response.appName).toBe('GymRPG');
+    expect(response.appName).toBe('ExpenseQuest');
   });
 });
 
 describe('auth schemas', () => {
   it('validates register requests and safe auth responses', () => {
     const register = RegisterRequestSchema.parse({
-      email: 'lifter@example.com',
-      username: 'lifter_1',
+      email: 'user@example.com',
+      username: 'spender_1',
       password: 'strong-password',
-      displayName: 'Iron Lifter'
+      displayName: 'Careful Spender'
     });
 
-    expect(register.username).toBe('lifter_1');
+    expect(register.username).toBe('spender_1');
 
     const auth = AuthResponseSchema.parse({
       token: 'jwt-token',
       user: {
         id: 'user-id',
-        email: 'lifter@example.com',
-        username: 'lifter_1',
-        displayName: 'Iron Lifter',
+        email: 'user@example.com',
+        username: 'spender_1',
+        displayName: 'Careful Spender',
         avatarUrl: null,
         level: 1,
         totalExp: 0,
@@ -50,5 +52,31 @@ describe('auth schemas', () => {
     });
 
     expect(auth.user.level).toBe(1);
+  });
+});
+
+describe('expense domain schemas', () => {
+  it('validates category and expense create requests', () => {
+    const category = CreateCategoryRequestSchema.parse({
+      name: 'Groceries',
+      color: '#16A34A',
+      icon: 'shopping-basket'
+    });
+
+    expect(category.name).toBe('Groceries');
+
+    const expense = CreateExpenseRequestSchema.parse({
+      amount: 42.75,
+      currency: 'USD',
+      date: '2026-05-22',
+      merchant: 'Local Market',
+      description: 'Weekly groceries',
+      categoryId: 'category-id',
+      notes: 'Includes pantry items',
+      paymentMethod: 'Credit card'
+    });
+
+    expect(expense.currency).toBe('USD');
+    expect(expense.amount).toBe(42.75);
   });
 });

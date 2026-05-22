@@ -40,7 +40,7 @@ export function RegisterPage() {
   return (
     <AuthLayout
       title="Create account"
-      subtitle="Start with a secure profile. Workouts and progression arrive in the next phases."
+      subtitle="Start with a secure profile for tracking expenses and categories."
       footer={
         <>
           Already have an account?{' '}

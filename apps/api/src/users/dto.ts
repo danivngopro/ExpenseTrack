@@ -1,5 +1,5 @@
 import type { User } from '@prisma/client';
-import type { SafeUser } from '@gymrpg/shared';
+import type { SafeUser } from '@expensequest/shared';
 
 export const toSafeUser = (user: User): SafeUser => ({
   id: user.id,

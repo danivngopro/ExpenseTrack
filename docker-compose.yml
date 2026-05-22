@@ -1,17 +1,17 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: gymrpg-postgres
+    container_name: expensequest-postgres
     environment:
-      POSTGRES_DB: rpg_gym
-      POSTGRES_USER: rpg_gym
-      POSTGRES_PASSWORD: rpg_gym
+      POSTGRES_DB: expensequest
+      POSTGRES_USER: expensequest
+      POSTGRES_PASSWORD: expensequest
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rpg_gym -d rpg_gym"]
+      test: ["CMD-SHELL", "pg_isready -U expensequest -d expensequest"]
       interval: 10s
       timeout: 5s
       retries: 5

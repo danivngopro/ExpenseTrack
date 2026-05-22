@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { APP_NAME } from '@gymrpg/shared';
+import { APP_NAME } from '@expensequest/shared';
 
 export function AuthLayout({
   title,
@@ -21,20 +21,20 @@ export function AuthLayout({
           </Link>
           <div className="space-y-4">
             <h1 className="max-w-xl text-4xl font-bold tracking-normal text-white sm:text-5xl">
-              Train like a hero. Track like an athlete.
+              Understand your spending before it becomes noise.
             </h1>
             <p className="max-w-lg text-lg leading-8 text-slate-300">
-              Phase 2 adds secure email/password access while keeping the app foundation small and testable.
+              Secure access for a personal finance workspace built around expenses, categories, and clear analytics.
             </p>
           </div>
           <div className="grid max-w-lg grid-cols-3 gap-3 text-center text-sm">
             <div className="rounded-lg border border-slate-800 bg-slate-900 p-4">
-              <div className="text-2xl font-bold text-emerald-300">1</div>
-              <div className="mt-1 text-slate-400">Starter level</div>
+              <div className="text-2xl font-bold text-emerald-300">$0</div>
+              <div className="mt-1 text-slate-400">Month spend</div>
             </div>
             <div className="rounded-lg border border-slate-800 bg-slate-900 p-4">
               <div className="text-2xl font-bold text-orange-300">0</div>
-              <div className="mt-1 text-slate-400">EXP today</div>
+              <div className="mt-1 text-slate-400">Transactions</div>
             </div>
             <div className="rounded-lg border border-slate-800 bg-slate-900 p-4">
               <div className="text-2xl font-bold text-sky-300">API</div>

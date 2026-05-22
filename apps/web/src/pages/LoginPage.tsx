@@ -36,10 +36,10 @@ export function LoginPage() {
   return (
     <AuthLayout
       title="Log in"
-      subtitle="Use your email or username to return to your training profile."
+      subtitle="Use your email or username to return to your expense workspace."
       footer={
         <>
-          New to GymRPG?{' '}
+          New to ExpenseQuest?{' '}
           <Link className="font-medium text-orange-300 hover:text-orange-200" to="/register">
             Create an account
           </Link>

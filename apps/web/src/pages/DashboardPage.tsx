@@ -1,11 +1,10 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { apiBaseUrl, fetchHealth } from '../lib/api';
 import { useAuth } from '../auth/AuthContext';
+import { AppShell } from './AppShell';
+import { useState } from 'react';
 
 export function DashboardPage() {
-  const navigate = useNavigate();
-  const { user, logout, authStatus } = useAuth();
+  const { user, authStatus } = useAuth();
   const [apiStatus, setApiStatus] = useState<'idle' | 'checking' | 'connected' | 'disconnected'>('idle');
 
   const checkApi = async () => {
@@ -19,42 +18,42 @@ export function DashboardPage() {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login', { replace: true });
-  };
-
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-8 text-slate-100">
-      <section className="mx-auto max-w-6xl space-y-8">
-        <header className="flex flex-col gap-4 border-b border-slate-800 pb-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-medium text-orange-300">Authenticated dashboard</p>
-            <h1 className="mt-2 text-3xl font-bold text-white">
-              {user?.displayName || user?.username || 'GymRPG athlete'}
-            </h1>
+    <AppShell>
+      <section className="space-y-8">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-amber-300">Personal finance analytics</p>
+            <h1 className="text-3xl font-bold text-white">Expense overview</h1>
+            <p className="max-w-2xl text-sm leading-6 text-slate-400">
+              Track spend, categorize transactions, and build the analysis layer one reliable module at a time.
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-fit rounded-md border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-orange-300 hover:text-orange-200"
-          >
-            Logout
-          </button>
+          <div className="rounded-md border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-300">
+            Signed in as <span className="font-medium text-slate-100">{user?.displayName || user?.username}</span>
+          </div>
         </header>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-lg border border-slate-800 bg-slate-900 p-5">
-            <p className="text-sm text-slate-400">Level</p>
-            <p className="mt-2 text-4xl font-bold text-emerald-300">{user?.level ?? 1}</p>
+            <p className="text-sm text-slate-400">Total spent this month</p>
+            <p className="mt-3 text-3xl font-bold text-white">$0.00</p>
+            <p className="mt-2 text-xs text-slate-500">Connects to expense summaries next phase.</p>
           </div>
           <div className="rounded-lg border border-slate-800 bg-slate-900 p-5">
-            <p className="text-sm text-slate-400">Total EXP</p>
-            <p className="mt-2 text-4xl font-bold text-orange-300">{user?.totalExp ?? 0}</p>
+            <p className="text-sm text-slate-400">Top category</p>
+            <p className="mt-3 text-3xl font-bold text-blue-200">None yet</p>
+            <p className="mt-2 text-xs text-slate-500">Create categories to classify spending.</p>
           </div>
           <div className="rounded-lg border border-slate-800 bg-slate-900 p-5">
-            <p className="text-sm text-slate-400">Current streak</p>
-            <p className="mt-2 text-4xl font-bold text-sky-300">{user?.currentStreak ?? 0}</p>
+            <p className="text-sm text-slate-400">Transactions</p>
+            <p className="mt-3 text-3xl font-bold text-emerald-200">0</p>
+            <p className="mt-2 text-xs text-slate-500">Manual expense entry is available now.</p>
+          </div>
+          <div className="rounded-lg border border-slate-800 bg-slate-900 p-5">
+            <p className="text-sm text-slate-400">Monthly trend</p>
+            <p className="mt-3 text-3xl font-bold text-amber-200">Flat</p>
+            <p className="mt-2 text-xs text-slate-500">Charts are intentionally deferred.</p>
           </div>
         </div>
 
@@ -73,7 +72,7 @@ export function DashboardPage() {
               type="button"
               onClick={() => void checkApi()}
               disabled={apiStatus === 'checking'}
-              className="rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-400 disabled:cursor-wait disabled:opacity-70"
+              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-wait disabled:opacity-70"
             >
               {apiStatus === 'checking' ? 'Checking...' : 'Check API'}
             </button>
@@ -83,6 +82,6 @@ export function DashboardPage() {
           </div>
         </section>
       </section>
-    </main>
+    </AppShell>
   );
 }

@@ -1,4 +1,4 @@
-const tokenKey = 'gymrpg.authToken';
+const tokenKey = 'expensequest.authToken';
 
 export type TokenStorage = {
   getToken: () => string | null;

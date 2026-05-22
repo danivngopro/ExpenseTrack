@@ -1,6 +1,6 @@
 import argon2 from 'argon2';
 import { Router } from 'express';
-import { LoginRequestSchema, RegisterRequestSchema } from '@gymrpg/shared';
+import { LoginRequestSchema, RegisterRequestSchema } from '@expensequest/shared';
 import { prisma } from '../db/prisma.js';
 import { ApiError } from '../http/api-error.js';
 import { signAuthToken } from '../auth/jwt.js';
