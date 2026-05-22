@@ -113,7 +113,7 @@ export const CreateExpenseRequestSchema = z.object({
     .trim()
     .length(3, 'Currency must be a 3-letter code')
     .transform((value) => value.toUpperCase())
-    .default('USD'),
+    .default('ILS'),
   date: z.string().min(1, 'Date is required'),
   merchant: z.string().trim().min(1, 'Merchant is required').max(120),
   description: z.string().trim().max(240).optional(),
@@ -150,7 +150,9 @@ export const ExpenseFilterQuerySchema = z.object({
   maxAmount: z.coerce.number().nonnegative().optional(),
   paymentMethod: z.string().trim().min(1).optional(),
   sortBy: z.enum(['date', 'amount']).default('date'),
-  sortDirection: z.enum(['asc', 'desc']).default('desc')
+  sortDirection: z.enum(['asc', 'desc']).default('desc'),
+  page: z.coerce.number().int().positive().default(1),
+  pageSize: z.coerce.number().int().positive().default(20).transform((value) => Math.min(value, 100))
 });
 
 export const CategoryListResponseSchema = z.object({
@@ -158,7 +160,13 @@ export const CategoryListResponseSchema = z.object({
 });
 
 export const ExpenseListResponseSchema = z.object({
-  expenses: z.array(ExpenseSchema)
+  expenses: z.array(ExpenseSchema),
+  pagination: z.object({
+    page: z.number().int().positive(),
+    pageSize: z.number().int().positive().max(100),
+    totalItems: z.number().int().nonnegative(),
+    totalPages: z.number().int().nonnegative()
+  })
 });
 
 export const CategorySpendSummarySchema = z.object({
@@ -175,6 +183,7 @@ export const MonthlyTrendPointSchema = z.object({
 
 export const AnalyticsSummaryResponseSchema = z.object({
   currency: z.string().length(3),
+  mixedCurrencies: z.boolean(),
   totalSpentThisMonth: z.string(),
   expenseCountThisMonth: z.number().int().nonnegative(),
   topCategoryThisMonth: CategorySpendSummarySchema.nullable(),

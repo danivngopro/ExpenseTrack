@@ -79,7 +79,6 @@ describe('expense domain schemas', () => {
 
     const expense = CreateExpenseRequestSchema.parse({
       amount: 42.75,
-      currency: 'USD',
       date: '2026-05-22',
       merchant: 'Local Market',
       description: 'Weekly groceries',
@@ -88,7 +87,7 @@ describe('expense domain schemas', () => {
       paymentMethod: 'Credit card'
     });
 
-    expect(expense.currency).toBe('USD');
+    expect(expense.currency).toBe('ILS');
     expect(expense.amount).toBe(42.75);
 
     const expenseUpdate = UpdateExpenseRequestSchema.parse({
@@ -111,14 +110,25 @@ describe('expense domain schemas', () => {
       maxAmount: '100',
       paymentMethod: 'Credit',
       sortBy: 'amount',
-      sortDirection: 'asc'
+      sortDirection: 'asc',
+      page: '2',
+      pageSize: '50'
     });
 
     expect(filters.minAmount).toBe(10);
     expect(filters.sortBy).toBe('amount');
+    expect(filters.page).toBe(2);
+    expect(filters.pageSize).toBe(50);
+
+    const cappedFilters = ExpenseFilterQuerySchema.parse({
+      pageSize: '500'
+    });
+
+    expect(cappedFilters.pageSize).toBe(100);
 
     const summary = AnalyticsSummaryResponseSchema.parse({
       currency: 'USD',
+      mixedCurrencies: false,
       totalSpentThisMonth: '120.50',
       expenseCountThisMonth: 2,
       topCategoryThisMonth: {

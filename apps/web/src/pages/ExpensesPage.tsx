@@ -40,11 +40,13 @@ type FilterState = {
   paymentMethod: string;
   sortBy: 'date' | 'amount';
   sortDirection: 'asc' | 'desc';
+  page: number;
+  pageSize: number;
 };
 
 const emptyForm = (): ExpenseFormState => ({
   amount: '',
-  currency: 'USD',
+  currency: 'ILS',
   date: today(),
   merchant: '',
   description: '',
@@ -63,7 +65,9 @@ const emptyFilters = (): FilterState => ({
   maxAmount: '',
   paymentMethod: '',
   sortBy: 'date',
-  sortDirection: 'desc'
+  sortDirection: 'desc',
+  page: 1,
+  pageSize: 20
 });
 
 const toFilters = (filters: FilterState): Partial<ExpenseFilterQuery> => ({
@@ -76,7 +80,9 @@ const toFilters = (filters: FilterState): Partial<ExpenseFilterQuery> => ({
   maxAmount: filters.maxAmount ? Number(filters.maxAmount) : undefined,
   paymentMethod: filters.paymentMethod || undefined,
   sortBy: filters.sortBy,
-  sortDirection: filters.sortDirection
+  sortDirection: filters.sortDirection,
+  page: filters.page,
+  pageSize: filters.pageSize
 });
 
 export function ExpensesPage() {
@@ -87,12 +93,18 @@ export function ExpensesPage() {
   const [filters, setFilters] = useState<FilterState>(() => emptyFilters());
   const [activeFilters, setActiveFilters] = useState<FilterState>(() => emptyFilters());
   const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    pageSize: 20,
+    totalItems: 0,
+    totalPages: 0
+  });
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const categoryNameById = useMemo(
-    () => new Map(categories.map((category) => [category.id, category.name])),
+  const categoryById = useMemo(
+    () => new Map(categories.map((category) => [category.id, category])),
     [categories]
   );
 
@@ -110,6 +122,7 @@ export function ExpensesPage() {
         fetchCategories(token)
       ]);
       setExpenses(expenseResponse.expenses);
+      setPagination(expenseResponse.pagination);
       setCategories(categoryResponse.categories);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Unable to load expenses');
@@ -189,13 +202,25 @@ export function ExpensesPage() {
 
   const handleFiltersSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setActiveFilters(filters);
+    setActiveFilters({ ...filters, page: 1 });
+    setFilters((current) => ({ ...current, page: 1 }));
   };
 
   const clearFilters = () => {
     const nextFilters = emptyFilters();
     setFilters(nextFilters);
     setActiveFilters(nextFilters);
+  };
+
+  const goToPage = (page: number) => {
+    const nextPage = Math.max(1, Math.min(page, Math.max(pagination.totalPages, 1)));
+    setFilters((current) => ({ ...current, page: nextPage }));
+    setActiveFilters((current) => ({ ...current, page: nextPage }));
+  };
+
+  const changePageSize = (pageSize: number) => {
+    setFilters((current) => ({ ...current, page: 1, pageSize }));
+    setActiveFilters((current) => ({ ...current, page: 1, pageSize }));
   };
 
   const startEditing = (expense: Expense) => {
@@ -214,7 +239,7 @@ export function ExpensesPage() {
   };
 
   const handleDelete = async (expense: Expense) => {
-    if (!token || !window.confirm(`Delete expense from "${expense.merchant}"?`)) {
+    if (!token || !window.confirm(`Delete ${formatAmount(expense)} expense from "${expense.merchant}"?`)) {
       return;
     }
 
@@ -244,7 +269,7 @@ export function ExpensesPage() {
             </p>
           </div>
           <span className="rounded-md border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-300">
-            {expenses.length} shown
+            {pagination.totalItems} total
           </span>
         </header>
 
@@ -255,6 +280,25 @@ export function ExpensesPage() {
         ) : null}
 
         <form className="rounded-lg border border-slate-800 bg-slate-900 p-5" onSubmit={handleFiltersSubmit}>
+          <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-white">Filters</h2>
+              <p className="text-sm text-slate-500">Narrow results without leaving the page.</p>
+            </div>
+            <label className="block w-full sm:w-36">
+              <span className="text-sm font-medium text-slate-200">Rows</span>
+              <select
+                className="mt-2 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2.5 text-slate-100 outline-none transition-colors focus:border-blue-300 focus:ring-2 focus:ring-blue-300/20"
+                value={filters.pageSize}
+                onChange={(event) => changePageSize(Number(event.target.value))}
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </label>
+          </div>
           <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-6">
             <label className="block md:col-span-2">
               <span className="text-sm font-medium text-slate-200">Search</span>
@@ -405,6 +449,7 @@ export function ExpensesPage() {
                   value={form.currency}
                   onChange={(event) => updateForm('currency', event.target.value.toUpperCase())}
                   maxLength={3}
+                  placeholder="ILS"
                   required
                 />
               </label>
@@ -527,9 +572,17 @@ export function ExpensesPage() {
                             <p className="text-xs text-slate-500">{expense.description ?? 'No description'}</p>
                           </td>
                           <td className="px-4 py-4 text-slate-300">
-                            {expense.categoryId
-                              ? categoryNameById.get(expense.categoryId) ?? 'Category'
-                              : 'Uncategorized'}
+                            {expense.categoryId && categoryById.get(expense.categoryId) ? (
+                              <span className="inline-flex items-center gap-2 rounded-full bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-100">
+                                <span
+                                  className="h-2.5 w-2.5 rounded-full"
+                                  style={{ backgroundColor: categoryById.get(expense.categoryId)?.color ?? '#64748B' }}
+                                />
+                                {categoryById.get(expense.categoryId)?.name}
+                              </span>
+                            ) : (
+                              <span className="text-slate-500">Uncategorized</span>
+                            )}
                           </td>
                           <td className="px-4 py-4 text-slate-400">{expense.paymentMethod ?? 'Not set'}</td>
                           <td className="px-4 py-4 text-right font-semibold text-white">
@@ -559,6 +612,30 @@ export function ExpensesPage() {
                   </table>
                 </div>
               )}
+            </div>
+            <div className="mt-4 flex flex-col gap-3 border-t border-slate-800 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-slate-400">
+                Page {pagination.totalPages === 0 ? 0 : pagination.page} of {pagination.totalPages} ·{' '}
+                {pagination.totalItems} total
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => goToPage(pagination.page - 1)}
+                  disabled={pagination.page <= 1 || isLoading}
+                  className="rounded-md border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 transition-colors hover:border-blue-300 hover:text-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToPage(pagination.page + 1)}
+                  disabled={pagination.page >= pagination.totalPages || pagination.totalPages === 0 || isLoading}
+                  className="rounded-md border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 transition-colors hover:border-blue-300 hover:text-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
             </div>
           </div>
         </div>

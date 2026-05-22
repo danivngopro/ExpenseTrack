@@ -73,9 +73,9 @@ Manual test flow:
 4. Open `/categories` and create categories such as `Groceries` and `Dining`.
 5. Edit a category name/color/icon, then delete one category and confirm existing expenses remain.
 6. Open `/expenses` and create expenses assigned to categories.
-7. Use expense filters: search, date range, category, merchant, min/max amount, payment method, and sorting.
+7. Use expense filters: search, date range, category, merchant, min/max amount, payment method, sorting, page size, and next/previous pagination.
 8. Edit an expense, then delete an expense.
-9. Return to `/dashboard` and confirm real monthly totals, top category, recent expenses, and category spending load.
+9. Return to `/dashboard` and confirm real monthly totals, top category, recent expenses, category spending, and charts load.
 10. Click `Logout`, then log back in at `/login` using either the email or username.
 
 ## Verification
@@ -116,10 +116,13 @@ Implemented in this pivot pass:
 - Protected `PATCH /api/expenses/:id`
 - Protected `DELETE /api/expenses/:id`
 - Expense filtering and sorting on `GET /api/expenses`
+- Expense pagination with `page`, `pageSize`, and pagination metadata
 - Protected `GET /api/analytics/summary`
+- Default expense currency of `ILS`
+- Mixed-currency analytics warning flag without conversion
 - Shared Zod schemas and DTO types for auth, health, categories, and expenses
 - React status page, login page, register page, protected dashboard, expenses page, and categories page
-- Real dashboard summary cards, recent expenses, and category spending list
+- Real dashboard summary cards, recent expenses, category spending list, and lightweight Recharts charts
 - PostgreSQL Compose service
 - Updated architecture documentation
 
@@ -129,5 +132,6 @@ Not implemented yet:
 - Budgets
 - Recurring expenses
 - AI-assisted categorization
-- Charts and advanced trend analytics beyond the six-month summary
+- Advanced trend analytics beyond the six-month summary
+- Currency conversion
 - Production deployment

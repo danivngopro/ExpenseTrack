@@ -7,7 +7,7 @@ export const analyticsRouter = Router();
 
 analyticsRouter.use(requireAuth);
 
-const currency = 'USD';
+const defaultCurrency = 'ILS';
 
 const toExpenseDto = (expense: {
   id: string;
@@ -114,6 +114,10 @@ analyticsRouter.get('/summary', async (_req, res, next) => {
       });
     }
 
+    const currenciesThisMonth = new Set(currentMonthExpenses.map((expense) => expense.currency));
+    const mixedCurrencies = currenciesThisMonth.size > 1;
+    const currency = mixedCurrencies ? defaultCurrency : (currenciesThisMonth.values().next().value ?? defaultCurrency);
+
     const spendingByCategory = [...categoryTotals.values()]
       .sort((a, b) => b.total - a.total)
       .map((category) => ({
@@ -137,6 +141,7 @@ analyticsRouter.get('/summary', async (_req, res, next) => {
 
     res.json({
       currency,
+      mixedCurrencies,
       totalSpentThisMonth: formatMoney(currentAggregate._sum.amount),
       expenseCountThisMonth,
       topCategoryThisMonth: spendingByCategory[0] ?? null,

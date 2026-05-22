@@ -56,7 +56,9 @@ Every query is scoped by the authenticated user id from the JWT. Category assign
 
 Deleting a category does not delete expenses. The Prisma relation uses `onDelete: SetNull`, so those expenses become uncategorized.
 
-`GET /api/expenses` accepts simple filters for date range, category, merchant, search text, amount range, payment method, and date/amount sorting. The dashboard uses `GET /api/analytics/summary` for current-month totals, top category, recent expenses, category totals, and a six-month monthly trend.
+`GET /api/expenses` accepts simple filters for date range, category, merchant, search text, amount range, payment method, date/amount sorting, and page/page-size pagination. The dashboard uses `GET /api/analytics/summary` for current-month totals, top category, recent expenses, category totals, and a six-month monthly trend.
+
+Expense creation defaults to `ILS` when a request omits currency. Analytics currently assume a single currency and do not perform conversion. If current-month expenses contain multiple currencies, the API returns `mixedCurrencies: true` so the UI can warn that totals are simple numeric sums.
 
 ## Packages
 
@@ -91,7 +93,8 @@ These are intentionally out of scope for the pivot foundation:
 - Budgets
 - Recurring expenses
 - AI-assisted categorization
-- Charts and advanced trend analytics
+- Advanced trend analytics beyond the six-month summary
+- Currency conversion
 - Production deployment
 
 ## UI Tooling

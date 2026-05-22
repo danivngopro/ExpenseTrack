@@ -45,6 +45,7 @@ const createExpense = async (
     description?: string;
     categoryId?: string;
     paymentMethod?: string;
+    currency?: string;
   } = {}
 ) => {
   const response = await request(app)
@@ -52,7 +53,7 @@ const createExpense = async (
     .set('Authorization', `Bearer ${token}`)
     .send({
       amount: input.amount ?? 28.5,
-      currency: 'USD',
+      ...(input.currency ? { currency: input.currency } : {}),
       date: input.date ?? '2026-05-22',
       merchant: input.merchant ?? 'Corner Cafe',
       description: input.description ?? 'Lunch',
@@ -134,9 +135,11 @@ describe('expense and category routes', () => {
       .expect(200);
 
     const ownerExpenses = ExpenseListResponseSchema.parse(ownerResponse.body).expenses;
+    const ownerPagination = ExpenseListResponseSchema.parse(ownerResponse.body).pagination;
     expect(ownerExpenses).toHaveLength(1);
     expect(ownerExpenses[0]?.merchant).toBe('Corner Cafe');
     expect(ownerExpenses[0]?.categoryId).toBe(categoryId);
+    expect(ownerPagination.totalItems).toBe(1);
 
     const otherResponse = await request(app)
       .get('/api/expenses')
@@ -326,5 +329,79 @@ describe('expense and category routes', () => {
     const expenses = ExpenseListResponseSchema.parse(response.body).expenses;
     expect(expenses).toHaveLength(1);
     expect(expenses[0]?.merchant).toBe('Local Market');
+  });
+
+  it('paginates expenses with metadata and caps page size', async () => {
+    const token = await registerUser('owner');
+
+    for (let index = 1; index <= 25; index += 1) {
+      await createExpense(token, {
+        amount: index,
+        date: `2026-05-${String(index).padStart(2, '0')}`,
+        merchant: `Merchant ${index}`
+      });
+    }
+
+    const pageTwoResponse = await request(app)
+      .get('/api/expenses')
+      .query({ page: '2', pageSize: '10', sortBy: 'amount', sortDirection: 'asc' })
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    const pageTwo = ExpenseListResponseSchema.parse(pageTwoResponse.body);
+    expect(pageTwo.expenses).toHaveLength(10);
+    expect(pageTwo.expenses[0]?.amount).toBe('11');
+    expect(pageTwo.pagination).toEqual({
+      page: 2,
+      pageSize: 10,
+      totalItems: 25,
+      totalPages: 3
+    });
+
+    const cappedResponse = await request(app)
+      .get('/api/expenses')
+      .query({ pageSize: '500' })
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    expect(ExpenseListResponseSchema.parse(cappedResponse.body).pagination.pageSize).toBe(100);
+  });
+
+  it('keeps pagination metadata scoped to filters', async () => {
+    const token = await registerUser('owner');
+
+    for (let index = 1; index <= 12; index += 1) {
+      await createExpense(token, {
+        amount: index,
+        merchant: index <= 7 ? `Market ${index}` : `Cafe ${index}`,
+        description: index <= 7 ? 'grocery run' : 'coffee'
+      });
+    }
+
+    const response = await request(app)
+      .get('/api/expenses')
+      .query({ search: 'grocery', page: '2', pageSize: '3', sortBy: 'amount', sortDirection: 'asc' })
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    const parsed = ExpenseListResponseSchema.parse(response.body);
+    expect(parsed.expenses).toHaveLength(3);
+    expect(parsed.expenses[0]?.amount).toBe('4');
+    expect(parsed.pagination).toEqual({
+      page: 2,
+      pageSize: 3,
+      totalItems: 7,
+      totalPages: 3
+    });
+  });
+
+  it('defaults new expenses to ILS when no currency is provided', async () => {
+    const token = await registerUser('owner');
+    const expense = await createExpense(token, {
+      amount: 12,
+      merchant: 'Falafel Shop'
+    });
+
+    expect(expense.currency).toBe('ILS');
   });
 });

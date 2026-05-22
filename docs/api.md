@@ -48,7 +48,7 @@ Expense create body:
 ```json
 {
   "amount": 42.75,
-  "currency": "USD",
+  "currency": "ILS",
   "date": "2026-05-22",
   "merchant": "Local Market",
   "description": "Weekly groceries",
@@ -72,6 +72,24 @@ Expense update accepts any subset of those fields. Send `null` for optional fiel
 - `paymentMethod`: case-insensitive contains match
 - `sortBy`: `date` or `amount`
 - `sortDirection`: `asc` or `desc`
+- `page`: positive integer, defaults to `1`
+- `pageSize`: positive integer, defaults to `20`, capped at `100`
+
+Expense list response:
+
+```json
+{
+  "expenses": [],
+  "pagination": {
+    "page": 1,
+    "pageSize": 20,
+    "totalItems": 0,
+    "totalPages": 0
+  }
+}
+```
+
+If no currency is provided when creating an expense, the API defaults to `ILS`.
 
 ## Analytics
 
@@ -85,5 +103,9 @@ Returns:
 - `recentExpenses`
 - `spendingByCategory`
 - `monthlyTrend` for the last six months
+- `currency`
+- `mixedCurrencies`
 
 All analytics are scoped to the authenticated user.
+
+MVP analytics do not perform currency conversion. If the current month has mixed currencies, `mixedCurrencies` is `true` and totals are still simple numeric sums.

@@ -1,5 +1,17 @@
 import { useEffect, useState } from 'react';
 import type { AnalyticsSummaryResponse } from '@expensequest/shared';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from 'recharts';
 import { useAuth } from '../auth/AuthContext';
 import { apiBaseUrl, fetchAnalyticsSummary, fetchHealth } from '../lib/api';
 import { AppShell } from './AppShell';
@@ -9,6 +21,13 @@ const formatCurrency = (amount: string, currency: string) =>
     style: 'currency',
     currency
   }).format(Number(amount));
+
+const chartCurrency = (value: number, currency: string) =>
+  new Intl.NumberFormat(undefined, {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: 0
+  }).format(value);
 
 export function DashboardPage() {
   const { token, user, authStatus } = useAuth();
@@ -115,6 +134,107 @@ export function DashboardPage() {
             <p className="mt-3 text-2xl font-bold text-amber-200">{isSummaryLoading ? 'Loading...' : trendLabel}</p>
             <p className="mt-2 text-xs text-slate-500">Compared with previous month.</p>
           </div>
+        </div>
+
+        {summary?.mixedCurrencies ? (
+          <div className="rounded-md border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">
+            Analytics currently sums mixed currencies without conversion. Keep expenses in one currency for clean MVP
+            totals.
+          </div>
+        ) : null}
+
+        <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+          <section className="rounded-lg border border-slate-800 bg-slate-900 p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-semibold text-white">Monthly spending trend</h2>
+                <p className="mt-1 text-sm text-slate-500">Last six months</p>
+              </div>
+            </div>
+            <div className="mt-5 h-72">
+              {isSummaryLoading ? (
+                <div className="flex h-full items-center justify-center rounded-lg bg-slate-950 text-sm text-slate-400">
+                  Loading chart...
+                </div>
+              ) : !summary || summary.monthlyTrend.every((point) => Number(point.total) === 0) ? (
+                <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-slate-700 bg-slate-950 px-6 text-center text-sm text-slate-400">
+                  Add expenses across months to build a spending trend.
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={summary.monthlyTrend.map((point) => ({ ...point, total: Number(point.total) }))}>
+                    <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
+                    <XAxis dataKey="month" stroke="#94A3B8" fontSize={12} />
+                    <YAxis
+                      stroke="#94A3B8"
+                      fontSize={12}
+                      tickFormatter={(value) => chartCurrency(Number(value), summary.currency)}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        background: '#020617',
+                        border: '1px solid #334155',
+                        borderRadius: '8px',
+                        color: '#E2E8F0'
+                      }}
+                      formatter={(value) => [formatCurrency(String(value), summary.currency), 'Spent']}
+                    />
+                    <Line type="monotone" dataKey="total" stroke="#3B82F6" strokeWidth={3} dot={{ r: 4 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </section>
+
+          <section className="rounded-lg border border-slate-800 bg-slate-900 p-6">
+            <h2 className="text-xl font-semibold text-white">Category chart</h2>
+            <p className="mt-1 text-sm text-slate-500">Current month</p>
+            <div className="mt-5 h-72">
+              {isSummaryLoading ? (
+                <div className="flex h-full items-center justify-center rounded-lg bg-slate-950 text-sm text-slate-400">
+                  Loading chart...
+                </div>
+              ) : !summary || summary.spendingByCategory.length === 0 ? (
+                <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-slate-700 bg-slate-950 px-6 text-center text-sm text-slate-400">
+                  Categorized spending appears here after expenses are added.
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={summary.spendingByCategory.map((category) => ({
+                      ...category,
+                      total: Number(category.total)
+                    }))}
+                    layout="vertical"
+                    margin={{ left: 16, right: 16 }}
+                  >
+                    <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" horizontal={false} />
+                    <XAxis
+                      type="number"
+                      stroke="#94A3B8"
+                      fontSize={12}
+                      tickFormatter={(value) => chartCurrency(Number(value), summary.currency)}
+                    />
+                    <YAxis type="category" dataKey="name" stroke="#94A3B8" fontSize={12} width={90} />
+                    <Tooltip
+                      contentStyle={{
+                        background: '#020617',
+                        border: '1px solid #334155',
+                        borderRadius: '8px',
+                        color: '#E2E8F0'
+                      }}
+                      formatter={(value) => [formatCurrency(String(value), summary.currency), 'Spent']}
+                    />
+                    <Bar dataKey="total" radius={[0, 4, 4, 0]}>
+                      {summary.spendingByCategory.map((category) => (
+                        <Cell key={category.categoryId ?? category.name} fill={category.color ?? '#3B82F6'} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </section>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">

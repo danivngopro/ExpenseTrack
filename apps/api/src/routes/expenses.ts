@@ -142,15 +142,25 @@ const buildExpenseWhere = (
 expensesRouter.get('/', async (req, res, next) => {
   try {
     const filters = ExpenseFilterQuerySchema.parse(req.query);
+    const where = buildExpenseWhere(res.locals.userId, filters);
+    const totalItems = await prisma.expense.count({ where });
     const expenses = await prisma.expense.findMany({
-      where: buildExpenseWhere(res.locals.userId, filters),
+      where,
       orderBy: {
         [filters.sortBy]: filters.sortDirection
-      }
+      },
+      skip: (filters.page - 1) * filters.pageSize,
+      take: filters.pageSize
     });
 
     res.json({
-      expenses: expenses.map(toExpenseDto)
+      expenses: expenses.map(toExpenseDto),
+      pagination: {
+        page: filters.page,
+        pageSize: filters.pageSize,
+        totalItems,
+        totalPages: Math.ceil(totalItems / filters.pageSize)
+      }
     });
   } catch (error) {
     next(error);

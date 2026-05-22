@@ -42,6 +42,7 @@ const createExpense = async (
     merchant: string;
     categoryId?: string;
     paymentMethod?: string;
+    currency?: string;
   }
 ) => {
   await request(app)
@@ -49,7 +50,7 @@ const createExpense = async (
     .set('Authorization', `Bearer ${token}`)
     .send({
       amount: input.amount,
-      currency: 'USD',
+      ...(input.currency ? { currency: input.currency } : {}),
       date: input.date,
       merchant: input.merchant,
       categoryId: input.categoryId,
@@ -105,6 +106,8 @@ describe('analytics summary route', () => {
       .expect(200);
 
     const summary = AnalyticsSummaryResponseSchema.parse(response.body);
+    expect(summary.currency).toBe('ILS');
+    expect(summary.mixedCurrencies).toBe(false);
     expect(summary.totalSpentThisMonth).toBe('100.50');
     expect(summary.expenseCountThisMonth).toBe(2);
     expect(summary.topCategoryThisMonth?.name).toBe('Groceries');
@@ -122,5 +125,31 @@ describe('analytics summary route', () => {
     expect(otherSummary.totalSpentThisMonth).toBe('999.00');
     expect(otherSummary.recentExpenses).toHaveLength(1);
     expect(otherSummary.recentExpenses[0]?.merchant).toBe('Other User Store');
+  });
+
+  it('marks analytics as mixed currency when current-month expenses use multiple currencies', async () => {
+    const token = await registerUser('owner');
+
+    await createExpense(token, {
+      amount: 100,
+      date: '2026-05-04',
+      merchant: 'Tel Aviv Market',
+      currency: 'ILS'
+    });
+    await createExpense(token, {
+      amount: 20,
+      date: '2026-05-05',
+      merchant: 'Online Service',
+      currency: 'USD'
+    });
+
+    const response = await request(app)
+      .get('/api/analytics/summary')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    const summary = AnalyticsSummaryResponseSchema.parse(response.body);
+    expect(summary.currency).toBe('ILS');
+    expect(summary.mixedCurrencies).toBe(true);
   });
 });
