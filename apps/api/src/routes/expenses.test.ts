@@ -2,7 +2,9 @@ import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   AuthResponseSchema,
+  CategorySchema,
   CategoryListResponseSchema,
+  ExpenseSchema,
   ExpenseListResponseSchema
 } from '@expensequest/shared';
 import { createApp } from '../app.js';
@@ -22,6 +24,44 @@ const registerUser = async (suffix: string) => {
     .expect(201);
 
   return AuthResponseSchema.parse(response.body).token;
+};
+
+const createCategory = async (token: string, name = 'Dining') => {
+  const response = await request(app)
+    .post('/api/categories')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ name, color: '#F59E0B', icon: 'utensils' })
+    .expect(201);
+
+  return CategorySchema.parse(response.body);
+};
+
+const createExpense = async (
+  token: string,
+  input: {
+    amount?: number;
+    date?: string;
+    merchant?: string;
+    description?: string;
+    categoryId?: string;
+    paymentMethod?: string;
+  } = {}
+) => {
+  const response = await request(app)
+    .post('/api/expenses')
+    .set('Authorization', `Bearer ${token}`)
+    .send({
+      amount: input.amount ?? 28.5,
+      currency: 'USD',
+      date: input.date ?? '2026-05-22',
+      merchant: input.merchant ?? 'Corner Cafe',
+      description: input.description ?? 'Lunch',
+      categoryId: input.categoryId,
+      paymentMethod: input.paymentMethod ?? 'Credit card'
+    })
+    .expect(201);
+
+  return ExpenseSchema.parse(response.body);
 };
 
 beforeEach(async () => {
@@ -131,5 +171,160 @@ describe('expense and category routes', () => {
         categoryId: ownerCategoryId
       })
       .expect(400);
+  });
+
+  it('updates and deletes categories for the owner only without deleting expenses', async () => {
+    const ownerToken = await registerUser('owner');
+    const otherToken = await registerUser('other');
+    const category = await createCategory(ownerToken, 'Travel');
+    const expense = await createExpense(ownerToken, {
+      merchant: 'Rail Co',
+      categoryId: category.id
+    });
+
+    const updatedResponse = await request(app)
+      .patch(`/api/categories/${category.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ name: 'Transit', color: '#2563EB', icon: null })
+      .expect(200);
+
+    expect(CategorySchema.parse(updatedResponse.body).name).toBe('Transit');
+
+    await request(app)
+      .patch(`/api/categories/${category.id}`)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .send({ name: 'Stolen' })
+      .expect(404);
+
+    await request(app)
+      .delete(`/api/categories/${category.id}`)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .expect(404);
+
+    await request(app)
+      .delete(`/api/categories/${category.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(204);
+
+    const expenseResponse = await request(app)
+      .get(`/api/expenses/${expense.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(200);
+
+    expect(ExpenseSchema.parse(expenseResponse.body).categoryId).toBeNull();
+  });
+
+  it('gets, updates, and deletes expenses for the owner only', async () => {
+    const ownerToken = await registerUser('owner');
+    const otherToken = await registerUser('other');
+    const category = await createCategory(ownerToken, 'Groceries');
+    const expense = await createExpense(ownerToken, {
+      amount: 45,
+      merchant: 'Local Market',
+      categoryId: category.id
+    });
+
+    await request(app)
+      .get(`/api/expenses/${expense.id}`)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .expect(404);
+
+    const getResponse = await request(app)
+      .get(`/api/expenses/${expense.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(200);
+
+    expect(ExpenseSchema.parse(getResponse.body).merchant).toBe('Local Market');
+
+    const updateResponse = await request(app)
+      .patch(`/api/expenses/${expense.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ amount: 50.25, merchant: 'Fresh Market', categoryId: null })
+      .expect(200);
+
+    const updatedExpense = ExpenseSchema.parse(updateResponse.body);
+    expect(updatedExpense.amount).toBe('50.25');
+    expect(updatedExpense.merchant).toBe('Fresh Market');
+    expect(updatedExpense.categoryId).toBeNull();
+
+    await request(app)
+      .patch(`/api/expenses/${expense.id}`)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .send({ merchant: 'Stolen' })
+      .expect(404);
+
+    await request(app)
+      .delete(`/api/expenses/${expense.id}`)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .expect(404);
+
+    await request(app)
+      .delete(`/api/expenses/${expense.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(204);
+
+    await request(app)
+      .get(`/api/expenses/${expense.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(404);
+  });
+
+  it('filters and sorts expenses for the authenticated user', async () => {
+    const token = await registerUser('owner');
+    const otherToken = await registerUser('other');
+    const groceries = await createCategory(token, 'Groceries');
+    const travel = await createCategory(token, 'Travel');
+
+    await createExpense(token, {
+      amount: 35.1,
+      date: '2026-05-02',
+      merchant: 'Local Market',
+      description: 'Weekly pantry',
+      categoryId: groceries.id,
+      paymentMethod: 'Credit card'
+    });
+    await createExpense(token, {
+      amount: 120,
+      date: '2026-05-10',
+      merchant: 'Rail Co',
+      description: 'Train ticket',
+      categoryId: travel.id,
+      paymentMethod: 'Debit card'
+    });
+    await createExpense(token, {
+      amount: 8,
+      date: '2026-04-28',
+      merchant: 'Coffee Bar',
+      description: 'Coffee',
+      paymentMethod: 'Cash'
+    });
+    await createExpense(otherToken, {
+      amount: 999,
+      date: '2026-05-05',
+      merchant: 'Other User Market',
+      description: 'Should not leak',
+      paymentMethod: 'Credit card'
+    });
+
+    const response = await request(app)
+      .get('/api/expenses')
+      .query({
+        from: '2026-05-01',
+        to: '2026-05-31',
+        categoryId: groceries.id,
+        merchant: 'market',
+        search: 'pantry',
+        minAmount: '10',
+        maxAmount: '50',
+        paymentMethod: 'credit',
+        sortBy: 'amount',
+        sortDirection: 'asc'
+      })
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    const expenses = ExpenseListResponseSchema.parse(response.body).expenses;
+    expect(expenses).toHaveLength(1);
+    expect(expenses[0]?.merchant).toBe('Local Market');
   });
 });

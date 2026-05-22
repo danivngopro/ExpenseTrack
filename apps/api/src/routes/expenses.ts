@@ -1,5 +1,11 @@
 import { Router } from 'express';
-import { CreateExpenseRequestSchema } from '@expensequest/shared';
+import type { Prisma } from '@prisma/client';
+import {
+  CreateExpenseRequestSchema,
+  ExpenseFilterQuerySchema,
+  IdParamSchema,
+  UpdateExpenseRequestSchema
+} from '@expensequest/shared';
 import { requireAuth } from '../auth/middleware.js';
 import { prisma } from '../db/prisma.js';
 import { ApiError } from '../http/api-error.js';
@@ -29,14 +35,117 @@ const toExpenseDto = (expense: {
   updatedAt: expense.updatedAt.toISOString()
 });
 
-expensesRouter.get('/', async (_req, res, next) => {
-  try {
-    const expenses = await prisma.expense.findMany({
-      where: {
-        userId: res.locals.userId
+const parseDate = (value: string, fieldName: string) => {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    throw new ApiError(400, `${fieldName} must be a valid date`);
+  }
+
+  return date;
+};
+
+const parseDateEndOfDay = (value: string, fieldName: string) => {
+  const date = parseDate(value, fieldName);
+  date.setUTCHours(23, 59, 59, 999);
+  return date;
+};
+
+const ensureCategoryBelongsToUser = async (categoryId: string, userId: string) => {
+  const category = await prisma.category.findFirst({
+    where: {
+      id: categoryId,
+      userId
+    },
+    select: {
+      id: true
+    }
+  });
+
+  if (!category) {
+    throw new ApiError(400, 'Category does not exist');
+  }
+};
+
+const buildExpenseWhere = (
+  userId: string,
+  filters: ReturnType<typeof ExpenseFilterQuerySchema.parse>
+): Prisma.ExpenseWhereInput => {
+  const where: Prisma.ExpenseWhereInput = {
+    userId
+  };
+
+  if (filters.from || filters.to) {
+    where.date = {
+      ...(filters.from ? { gte: parseDate(filters.from, 'from') } : {}),
+      ...(filters.to ? { lte: parseDateEndOfDay(filters.to, 'to') } : {})
+    };
+  }
+
+  if (filters.categoryId) {
+    where.categoryId = filters.categoryId;
+  }
+
+  if (filters.merchant) {
+    where.merchant = {
+      contains: filters.merchant,
+      mode: 'insensitive'
+    };
+  }
+
+  if (filters.paymentMethod) {
+    where.paymentMethod = {
+      contains: filters.paymentMethod,
+      mode: 'insensitive'
+    };
+  }
+
+  if (filters.minAmount !== undefined || filters.maxAmount !== undefined) {
+    where.amount = {
+      ...(filters.minAmount !== undefined ? { gte: filters.minAmount } : {}),
+      ...(filters.maxAmount !== undefined ? { lte: filters.maxAmount } : {})
+    };
+  }
+
+  if (filters.search) {
+    where.OR = [
+      {
+        merchant: {
+          contains: filters.search,
+          mode: 'insensitive'
+        }
       },
+      {
+        description: {
+          contains: filters.search,
+          mode: 'insensitive'
+        }
+      },
+      {
+        notes: {
+          contains: filters.search,
+          mode: 'insensitive'
+        }
+      },
+      {
+        paymentMethod: {
+          contains: filters.search,
+          mode: 'insensitive'
+        }
+      }
+    ];
+  }
+
+  return where;
+};
+
+expensesRouter.get('/', async (req, res, next) => {
+  try {
+    const filters = ExpenseFilterQuerySchema.parse(req.query);
+    const expenses = await prisma.expense.findMany({
+      where: buildExpenseWhere(res.locals.userId, filters),
       orderBy: {
-        date: 'desc'
+        [filters.sortBy]: filters.sortDirection
       }
     });
 
@@ -48,24 +157,32 @@ expensesRouter.get('/', async (_req, res, next) => {
   }
 });
 
+expensesRouter.get('/:id', async (req, res, next) => {
+  try {
+    const { id } = IdParamSchema.parse(req.params);
+    const expense = await prisma.expense.findFirst({
+      where: {
+        id,
+        userId: res.locals.userId
+      }
+    });
+
+    if (!expense) {
+      throw new ApiError(404, 'Expense not found');
+    }
+
+    res.json(toExpenseDto(expense));
+  } catch (error) {
+    next(error);
+  }
+});
+
 expensesRouter.post('/', async (req, res, next) => {
   try {
     const input = CreateExpenseRequestSchema.parse(req.body);
 
     if (input.categoryId) {
-      const category = await prisma.category.findFirst({
-        where: {
-          id: input.categoryId,
-          userId: res.locals.userId
-        },
-        select: {
-          id: true
-        }
-      });
-
-      if (!category) {
-        throw new ApiError(400, 'Category does not exist');
-      }
+      await ensureCategoryBelongsToUser(input.categoryId, res.locals.userId);
     }
 
     const expense = await prisma.expense.create({
@@ -73,7 +190,7 @@ expensesRouter.post('/', async (req, res, next) => {
         userId: res.locals.userId,
         amount: input.amount,
         currency: input.currency,
-        date: new Date(input.date),
+        date: parseDate(input.date, 'date'),
         merchant: input.merchant,
         description: input.description,
         categoryId: input.categoryId,
@@ -83,6 +200,80 @@ expensesRouter.post('/', async (req, res, next) => {
     });
 
     res.status(201).json(toExpenseDto(expense));
+  } catch (error) {
+    next(error);
+  }
+});
+
+expensesRouter.patch('/:id', async (req, res, next) => {
+  try {
+    const { id } = IdParamSchema.parse(req.params);
+    const input = UpdateExpenseRequestSchema.parse(req.body);
+
+    const existingExpense = await prisma.expense.findFirst({
+      where: {
+        id,
+        userId: res.locals.userId
+      },
+      select: {
+        id: true
+      }
+    });
+
+    if (!existingExpense) {
+      throw new ApiError(404, 'Expense not found');
+    }
+
+    if (input.categoryId) {
+      await ensureCategoryBelongsToUser(input.categoryId, res.locals.userId);
+    }
+
+    const expense = await prisma.expense.update({
+      where: {
+        id
+      },
+      data: {
+        amount: input.amount,
+        currency: input.currency,
+        date: input.date ? parseDate(input.date, 'date') : undefined,
+        merchant: input.merchant,
+        description: input.description,
+        categoryId: input.categoryId,
+        notes: input.notes,
+        paymentMethod: input.paymentMethod
+      }
+    });
+
+    res.json(toExpenseDto(expense));
+  } catch (error) {
+    next(error);
+  }
+});
+
+expensesRouter.delete('/:id', async (req, res, next) => {
+  try {
+    const { id } = IdParamSchema.parse(req.params);
+    const existingExpense = await prisma.expense.findFirst({
+      where: {
+        id,
+        userId: res.locals.userId
+      },
+      select: {
+        id: true
+      }
+    });
+
+    if (!existingExpense) {
+      throw new ApiError(404, 'Expense not found');
+    }
+
+    await prisma.expense.delete({
+      where: {
+        id
+      }
+    });
+
+    res.status(204).send();
   } catch (error) {
     next(error);
   }

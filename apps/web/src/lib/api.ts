@@ -4,21 +4,29 @@ import {
   CategorySchema,
   CreateCategoryRequestSchema,
   CreateExpenseRequestSchema,
+  AnalyticsSummaryResponseSchema,
   ExpenseListResponseSchema,
   ExpenseSchema,
+  ExpenseFilterQuerySchema,
   HealthResponseSchema,
   SafeUserSchema,
+  UpdateCategoryRequestSchema,
+  UpdateExpenseRequestSchema,
+  type AnalyticsSummaryResponse,
   type AuthResponse,
   type Category,
   type CategoryListResponse,
   type CreateCategoryRequest,
   type CreateExpenseRequest,
   type Expense,
+  type ExpenseFilterQuery,
   type ExpenseListResponse,
   type HealthResponse,
   type LoginRequest,
   type RegisterRequest,
-  type SafeUser
+  type SafeUser,
+  type UpdateCategoryRequest,
+  type UpdateExpenseRequest
 } from '@expensequest/shared';
 
 export const apiBaseUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:4001/api';
@@ -61,6 +69,34 @@ const requestJson = async <T>(
   }
 
   return schema.parse(await response.json());
+};
+
+const requestNoContent = async (path: string, options: RequestInit = {}) => {
+  const response = await fetch(buildApiUrl(apiBaseUrl, path), {
+    ...options,
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...options.headers
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseApiError(response));
+  }
+};
+
+const buildQueryString = (filters: Partial<ExpenseFilterQuery> = {}) => {
+  const params = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== null && value !== '') {
+      params.set(key, String(value));
+    }
+  }
+
+  const queryString = params.toString();
+  return queryString ? `?${queryString}` : '';
 };
 
 export const fetchHealth = async (baseUrl = apiBaseUrl): Promise<HealthResponse> => {
@@ -115,8 +151,32 @@ export const createCategory = (
     body: JSON.stringify(CreateCategoryRequestSchema.parse(input))
   });
 
-export const fetchExpenses = (token: string): Promise<ExpenseListResponse> =>
-  requestJson('/expenses', ExpenseListResponseSchema, {
+export const updateCategory = (
+  token: string,
+  id: string,
+  input: UpdateCategoryRequest
+): Promise<Category> =>
+  requestJson(`/categories/${id}`, CategorySchema, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify(UpdateCategoryRequestSchema.parse(input))
+  });
+
+export const deleteCategory = (token: string, id: string): Promise<void> =>
+  requestNoContent(`/categories/${id}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  });
+
+export const fetchExpenses = (
+  token: string,
+  filters: Partial<ExpenseFilterQuery> = {}
+): Promise<ExpenseListResponse> =>
+  requestJson(`/expenses${buildQueryString(ExpenseFilterQuerySchema.partial().parse(filters))}`, ExpenseListResponseSchema, {
     headers: {
       Authorization: `Bearer ${token}`
     }
@@ -129,4 +189,39 @@ export const createExpense = (token: string, input: CreateExpenseRequest): Promi
       Authorization: `Bearer ${token}`
     },
     body: JSON.stringify(CreateExpenseRequestSchema.parse(input))
+  });
+
+export const fetchExpense = (token: string, id: string): Promise<Expense> =>
+  requestJson(`/expenses/${id}`, ExpenseSchema, {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  });
+
+export const updateExpense = (
+  token: string,
+  id: string,
+  input: UpdateExpenseRequest
+): Promise<Expense> =>
+  requestJson(`/expenses/${id}`, ExpenseSchema, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify(UpdateExpenseRequestSchema.parse(input))
+  });
+
+export const deleteExpense = (token: string, id: string): Promise<void> =>
+  requestNoContent(`/expenses/${id}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  });
+
+export const fetchAnalyticsSummary = (token: string): Promise<AnalyticsSummaryResponse> =>
+  requestJson('/analytics/summary', AnalyticsSummaryResponseSchema, {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
   });

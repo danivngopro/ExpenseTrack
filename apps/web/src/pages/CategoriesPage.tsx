@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import type { Category } from '@expensequest/shared';
 import { useAuth } from '../auth/AuthContext';
-import { createCategory, fetchCategories } from '../lib/api';
+import { createCategory, deleteCategory, fetchCategories, updateCategory } from '../lib/api';
 import { AppShell } from './AppShell';
 
 export function CategoriesPage() {
@@ -10,6 +10,7 @@ export function CategoriesPage() {
   const [name, setName] = useState('');
   const [color, setColor] = useState('#2563EB');
   const [icon, setIcon] = useState('');
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,18 +48,69 @@ export function CategoriesPage() {
     setIsSubmitting(true);
 
     try {
-      const category = await createCategory(token, {
-        name,
-        color,
-        icon: icon || undefined
-      });
-      setCategories((current) => [...current, category].sort((a, b) => a.name.localeCompare(b.name)));
+      if (editingCategoryId) {
+        const category = await updateCategory(token, editingCategoryId, {
+          name,
+          color,
+          icon: icon || null
+        });
+        setCategories((current) =>
+          current
+            .map((item) => (item.id === category.id ? category : item))
+            .sort((a, b) => a.name.localeCompare(b.name))
+        );
+      } else {
+        const category = await createCategory(token, {
+          name,
+          color,
+          icon: icon || undefined
+        });
+        setCategories((current) => [...current, category].sort((a, b) => a.name.localeCompare(b.name)));
+      }
+
       setName('');
+      setColor('#2563EB');
       setIcon('');
+      setEditingCategoryId(null);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Unable to create category');
+      setError(submitError instanceof Error ? submitError.message : 'Unable to save category');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const startEditing = (category: Category) => {
+    setEditingCategoryId(category.id);
+    setName(category.name);
+    setColor(category.color ?? '#2563EB');
+    setIcon(category.icon ?? '');
+    setError(null);
+  };
+
+  const cancelEditing = () => {
+    setEditingCategoryId(null);
+    setName('');
+    setColor('#2563EB');
+    setIcon('');
+    setError(null);
+  };
+
+  const handleDelete = async (category: Category) => {
+    if (!token || !window.confirm(`Delete category "${category.name}"? Existing expenses will become uncategorized.`)) {
+      return;
+    }
+
+    setError(null);
+
+    try {
+      await deleteCategory(token, category.id);
+      setCategories((current) => current.filter((item) => item.id !== category.id));
+
+      if (editingCategoryId === category.id) {
+        cancelEditing();
+      }
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : 'Unable to delete category');
     }
   };
 
@@ -67,7 +119,9 @@ export function CategoriesPage() {
       <section className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
         <div className="rounded-lg border border-slate-800 bg-slate-900 p-6">
           <p className="text-sm font-medium text-amber-300">Category management</p>
-          <h1 className="mt-2 text-2xl font-bold text-white">Create a category</h1>
+          <h1 className="mt-2 text-2xl font-bold text-white">
+            {editingCategoryId ? 'Edit category' : 'Create a category'}
+          </h1>
           <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
             <label className="block">
               <span className="text-sm font-medium text-slate-200">Name</span>
@@ -109,8 +163,17 @@ export function CategoriesPage() {
               disabled={isSubmitting}
               className="w-full rounded-md bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:cursor-wait disabled:opacity-70"
             >
-              {isSubmitting ? 'Creating...' : 'Create category'}
+              {isSubmitting ? 'Saving...' : editingCategoryId ? 'Save category' : 'Create category'}
             </button>
+            {editingCategoryId ? (
+              <button
+                type="button"
+                onClick={cancelEditing}
+                className="w-full rounded-md border border-slate-700 px-4 py-3 text-sm font-semibold text-slate-200 transition-colors hover:border-slate-500 hover:text-white"
+              >
+                Cancel edit
+              </button>
+            ) : null}
           </form>
         </div>
 
@@ -147,7 +210,22 @@ export function CategoriesPage() {
                         <p className="text-sm text-slate-500">{category.icon ?? 'No icon label'}</p>
                       </div>
                     </div>
-                    <span className="text-xs text-slate-500">{category.color ?? 'No color'}</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => startEditing(category)}
+                        className="rounded-md border border-slate-700 px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-blue-300 hover:text-blue-100"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(category)}
+                        className="rounded-md border border-rose-400/30 px-3 py-2 text-xs font-medium text-rose-100 transition-colors hover:border-rose-300 hover:bg-rose-400/10"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>

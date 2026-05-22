@@ -70,10 +70,13 @@ Manual test flow:
 1. Open `http://localhost:5173`.
 2. Register a user with email, username, optional display name, and password of at least 8 characters.
 3. Confirm the app redirects to `/dashboard`.
-4. Open `/categories` and create a category such as `Groceries`.
-5. Open `/expenses` and create an expense assigned to that category.
-6. Return to `/dashboard` and confirm the finance-focused overview loads.
-7. Click `Logout`, then log back in at `/login` using either the email or username.
+4. Open `/categories` and create categories such as `Groceries` and `Dining`.
+5. Edit a category name/color/icon, then delete one category and confirm existing expenses remain.
+6. Open `/expenses` and create expenses assigned to categories.
+7. Use expense filters: search, date range, category, merchant, min/max amount, payment method, and sorting.
+8. Edit an expense, then delete an expense.
+9. Return to `/dashboard` and confirm real monthly totals, top category, recent expenses, and category spending load.
+10. Click `Logout`, then log back in at `/login` using either the email or username.
 
 ## Verification
 
@@ -84,6 +87,7 @@ npm run build
 npm test
 npm run typecheck
 npm run lint
+npm run docker:config
 ```
 
 If the local database volume was created before a database credential change, Postgres may still contain the old local role. For a throwaway local dev database, reset it with:
@@ -104,11 +108,18 @@ Implemented in this pivot pass:
 - Prisma `User`, `Category`, and `Expense` models
 - Protected `GET /api/categories`
 - Protected `POST /api/categories`
+- Protected `PATCH /api/categories/:id`
+- Protected `DELETE /api/categories/:id`
 - Protected `GET /api/expenses`
 - Protected `POST /api/expenses`
+- Protected `GET /api/expenses/:id`
+- Protected `PATCH /api/expenses/:id`
+- Protected `DELETE /api/expenses/:id`
+- Expense filtering and sorting on `GET /api/expenses`
+- Protected `GET /api/analytics/summary`
 - Shared Zod schemas and DTO types for auth, health, categories, and expenses
 - React status page, login page, register page, protected dashboard, expenses page, and categories page
-- Finance-focused dashboard placeholder cards
+- Real dashboard summary cards, recent expenses, and category spending list
 - PostgreSQL Compose service
 - Updated architecture documentation
 
@@ -118,7 +129,5 @@ Not implemented yet:
 - Budgets
 - Recurring expenses
 - AI-assisted categorization
-- Charts and advanced trend analytics
-- Category edit/delete
-- Expense edit/delete
+- Charts and advanced trend analytics beyond the six-month summary
 - Production deployment

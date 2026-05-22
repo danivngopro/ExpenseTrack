@@ -56,6 +56,17 @@ export const HexColorSchema = z
   .regex(/^#[0-9A-Fa-f]{6}$/, 'Color must be a 6-digit hex color')
   .optional();
 
+const NullableHexColorSchema = z
+  .union([
+    z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Color must be a 6-digit hex color'),
+    z.null()
+  ])
+  .optional();
+
+export const IdParamSchema = z.object({
+  id: z.string().min(1, 'ID is required')
+});
+
 export const CategorySchema = z.object({
   id: z.string(),
   userId: z.string(),
@@ -71,6 +82,14 @@ export const CreateCategoryRequestSchema = z.object({
   color: HexColorSchema,
   icon: z.string().trim().min(1).max(50).optional()
 });
+
+export const UpdateCategoryRequestSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Category name is required').max(80).optional(),
+    color: NullableHexColorSchema,
+    icon: z.union([z.string().trim().min(1).max(50), z.null()]).optional()
+  })
+  .refine((value) => Object.keys(value).length > 0, 'At least one category field is required');
 
 export const ExpenseSchema = z.object({
   id: z.string(),
@@ -103,6 +122,37 @@ export const CreateExpenseRequestSchema = z.object({
   paymentMethod: z.string().trim().max(80).optional()
 });
 
+export const UpdateExpenseRequestSchema = z
+  .object({
+    amount: z.coerce.number().positive('Amount must be greater than 0').optional(),
+    currency: z
+      .string()
+      .trim()
+      .length(3, 'Currency must be a 3-letter code')
+      .transform((value) => value.toUpperCase())
+      .optional(),
+    date: z.string().min(1, 'Date is required').optional(),
+    merchant: z.string().trim().min(1, 'Merchant is required').max(120).optional(),
+    description: z.union([z.string().trim().max(240), z.null()]).optional(),
+    categoryId: z.union([z.string().trim().min(1), z.null()]).optional(),
+    notes: z.union([z.string().trim().max(1000), z.null()]).optional(),
+    paymentMethod: z.union([z.string().trim().max(80), z.null()]).optional()
+  })
+  .refine((value) => Object.keys(value).length > 0, 'At least one expense field is required');
+
+export const ExpenseFilterQuerySchema = z.object({
+  from: z.string().min(1).optional(),
+  to: z.string().min(1).optional(),
+  categoryId: z.string().min(1).optional(),
+  merchant: z.string().trim().min(1).optional(),
+  search: z.string().trim().min(1).optional(),
+  minAmount: z.coerce.number().nonnegative().optional(),
+  maxAmount: z.coerce.number().nonnegative().optional(),
+  paymentMethod: z.string().trim().min(1).optional(),
+  sortBy: z.enum(['date', 'amount']).default('date'),
+  sortDirection: z.enum(['asc', 'desc']).default('desc')
+});
+
 export const CategoryListResponseSchema = z.object({
   categories: z.array(CategorySchema)
 });
@@ -111,13 +161,40 @@ export const ExpenseListResponseSchema = z.object({
   expenses: z.array(ExpenseSchema)
 });
 
+export const CategorySpendSummarySchema = z.object({
+  categoryId: z.string().nullable(),
+  name: z.string(),
+  color: z.string().nullable(),
+  total: z.string()
+});
+
+export const MonthlyTrendPointSchema = z.object({
+  month: z.string(),
+  total: z.string()
+});
+
+export const AnalyticsSummaryResponseSchema = z.object({
+  currency: z.string().length(3),
+  totalSpentThisMonth: z.string(),
+  expenseCountThisMonth: z.number().int().nonnegative(),
+  topCategoryThisMonth: CategorySpendSummarySchema.nullable(),
+  recentExpenses: z.array(ExpenseSchema),
+  spendingByCategory: z.array(CategorySpendSummarySchema),
+  monthlyTrend: z.array(MonthlyTrendPointSchema)
+});
+
 export type RegisterRequest = z.infer<typeof RegisterRequestSchema>;
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
 export type SafeUser = z.infer<typeof SafeUserSchema>;
 export type AuthResponse = z.infer<typeof AuthResponseSchema>;
 export type Category = z.infer<typeof CategorySchema>;
 export type CreateCategoryRequest = z.infer<typeof CreateCategoryRequestSchema>;
+export type UpdateCategoryRequest = z.infer<typeof UpdateCategoryRequestSchema>;
 export type Expense = z.infer<typeof ExpenseSchema>;
 export type CreateExpenseRequest = z.infer<typeof CreateExpenseRequestSchema>;
+export type UpdateExpenseRequest = z.infer<typeof UpdateExpenseRequestSchema>;
+export type ExpenseFilterQuery = z.infer<typeof ExpenseFilterQuerySchema>;
 export type CategoryListResponse = z.infer<typeof CategoryListResponseSchema>;
 export type ExpenseListResponse = z.infer<typeof ExpenseListResponseSchema>;
+export type CategorySpendSummary = z.infer<typeof CategorySpendSummarySchema>;
+export type AnalyticsSummaryResponse = z.infer<typeof AnalyticsSummaryResponseSchema>;

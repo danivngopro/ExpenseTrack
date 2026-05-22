@@ -43,10 +43,20 @@ Current protected API routes:
 
 - `GET /api/categories`
 - `POST /api/categories`
+- `PATCH /api/categories/:id`
+- `DELETE /api/categories/:id`
 - `GET /api/expenses`
 - `POST /api/expenses`
+- `GET /api/expenses/:id`
+- `PATCH /api/expenses/:id`
+- `DELETE /api/expenses/:id`
+- `GET /api/analytics/summary`
 
-Every query is scoped by the authenticated user id from the JWT. Category assignment on expense creation checks ownership before writing, so one user cannot attach another user's category or read another user's rows.
+Every query is scoped by the authenticated user id from the JWT. Category assignment on expense create/update checks ownership before writing, so one user cannot attach another user's category or read another user's rows.
+
+Deleting a category does not delete expenses. The Prisma relation uses `onDelete: SetNull`, so those expenses become uncategorized.
+
+`GET /api/expenses` accepts simple filters for date range, category, merchant, search text, amount range, payment method, and date/amount sorting. The dashboard uses `GET /api/analytics/summary` for current-month totals, top category, recent expenses, category totals, and a six-month monthly trend.
 
 ## Packages
 

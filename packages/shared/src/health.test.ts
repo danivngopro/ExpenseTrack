@@ -3,10 +3,14 @@ import {
   APP_NAME,
   API_VERSION,
   AuthResponseSchema,
+  AnalyticsSummaryResponseSchema,
   CreateCategoryRequestSchema,
   CreateExpenseRequestSchema,
+  ExpenseFilterQuerySchema,
   HealthResponseSchema,
-  RegisterRequestSchema
+  RegisterRequestSchema,
+  UpdateCategoryRequestSchema,
+  UpdateExpenseRequestSchema
 } from './index.js';
 
 describe('HealthResponseSchema', () => {
@@ -56,7 +60,7 @@ describe('auth schemas', () => {
 });
 
 describe('expense domain schemas', () => {
-  it('validates category and expense create requests', () => {
+  it('validates category and expense create/update requests', () => {
     const category = CreateCategoryRequestSchema.parse({
       name: 'Groceries',
       color: '#16A34A',
@@ -64,6 +68,14 @@ describe('expense domain schemas', () => {
     });
 
     expect(category.name).toBe('Groceries');
+
+    const categoryUpdate = UpdateCategoryRequestSchema.parse({
+      name: 'Food',
+      color: '#2563EB',
+      icon: null
+    });
+
+    expect(categoryUpdate.icon).toBeNull();
 
     const expense = CreateExpenseRequestSchema.parse({
       amount: 42.75,
@@ -78,5 +90,53 @@ describe('expense domain schemas', () => {
 
     expect(expense.currency).toBe('USD');
     expect(expense.amount).toBe(42.75);
+
+    const expenseUpdate = UpdateExpenseRequestSchema.parse({
+      amount: 40,
+      categoryId: null,
+      notes: null
+    });
+
+    expect(expenseUpdate.categoryId).toBeNull();
+  });
+
+  it('validates expense filters and analytics summary responses', () => {
+    const filters = ExpenseFilterQuerySchema.parse({
+      from: '2026-05-01',
+      to: '2026-05-31',
+      categoryId: 'category-id',
+      merchant: 'market',
+      search: 'weekly',
+      minAmount: '10',
+      maxAmount: '100',
+      paymentMethod: 'Credit',
+      sortBy: 'amount',
+      sortDirection: 'asc'
+    });
+
+    expect(filters.minAmount).toBe(10);
+    expect(filters.sortBy).toBe('amount');
+
+    const summary = AnalyticsSummaryResponseSchema.parse({
+      currency: 'USD',
+      totalSpentThisMonth: '120.50',
+      expenseCountThisMonth: 2,
+      topCategoryThisMonth: {
+        categoryId: 'category-id',
+        name: 'Groceries',
+        color: '#16A34A',
+        total: '90.50'
+      },
+      recentExpenses: [],
+      spendingByCategory: [],
+      monthlyTrend: [
+        {
+          month: '2026-05',
+          total: '120.50'
+        }
+      ]
+    });
+
+    expect(summary.expenseCountThisMonth).toBe(2);
   });
 });
